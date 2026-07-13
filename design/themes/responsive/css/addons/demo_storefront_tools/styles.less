@@ -1,8 +1,21 @@
 .demo-storefront-notice {
+    position: relative;
     padding: 10px 16px;
     color: #16324f;
     background: #e8f3ff;
     border: 1px solid #bddcff;
     border-radius: 6px;
     text-align: center;
+
+    &__close {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        padding: 4px;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+        transform: translateY(-50%);
+    }
 }
