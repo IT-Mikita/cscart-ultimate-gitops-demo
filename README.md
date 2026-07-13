@@ -35,6 +35,7 @@ flowchart LR
 - push в `dev` запускает `.github/workflows/deploy-staging.yml`;
 - merge в `main` запускает `.github/workflows/deploy-production.yml`;
 - деплой использует GitHub Environments, SSH и `rsync`;
+- после реального деплоя Actions проверяет доступность витрины с повторами;
 - одновременные деплои одной среды блокируются через `concurrency`;
 - в этом публичном примере включён `DEMO_MODE`: Actions выполняет безопасный dry-run без подключения к серверу.
 

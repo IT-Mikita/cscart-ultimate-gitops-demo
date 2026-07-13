@@ -28,6 +28,8 @@ php -r '
       exit(1);
   }
 '
-bash -n tools/validate.sh
+while IFS= read -r shell_file; do
+  bash -n "$shell_file"
+done < <(git ls-files 'tools/*.sh')
 
 echo "Validation passed: code-only policy, secrets scan, PHP, XML and shell syntax."

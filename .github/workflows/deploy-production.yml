@@ -21,6 +21,7 @@ jobs:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+      HEALTHCHECK_URL: ${{ vars.HEALTHCHECK_URL }}
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -61,3 +62,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "cd '${DEPLOY_PATH}' && php admin.php --dispatch=storage.clear_cache"
+
+      - name: Verify production storefront health
+        if: ${{ vars.DEMO_MODE != 'true' && vars.HEALTHCHECK_URL != '' }}
+        run: ./tools/check-deployment.sh "$HEALTHCHECK_URL"
