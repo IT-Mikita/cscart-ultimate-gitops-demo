@@ -1,0 +1,63 @@
+name: Deploy — production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cscart-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy main to production
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Validate release
+        run: ./tools/validate.sh
+
+      - name: Preview deployment in portfolio demo
+        if: ${{ vars.DEMO_MODE == 'true' }}
+        run: |
+          mkdir -p deploy-preview
+          rsync -avn --delete \
+            --exclude-from=deploy/rsync-exclude.txt \
+            ./ deploy-preview/
+          echo "Demo mode: production deployment preview completed."
+
+      - name: Configure SSH for a real environment
+        if: ${{ vars.DEMO_MODE != 'true' }}
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/known_hosts ~/.ssh/deploy_key
+
+      - name: Deploy code with rsync
+        if: ${{ vars.DEMO_MODE != 'true' }}
+        run: |
+          rsync -az --delete --itemize-changes \
+            -e "ssh -i ~/.ssh/deploy_key" \
+            --exclude-from=deploy/rsync-exclude.txt \
+            ./ "${DEPLOY_USER}@${DEPLOY_HOST}:${DEPLOY_PATH}/"
+
+      - name: Clear CS-Cart cache
+        if: ${{ vars.DEMO_MODE != 'true' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "cd '${DEPLOY_PATH}' && php admin.php --dispatch=storage.clear_cache"

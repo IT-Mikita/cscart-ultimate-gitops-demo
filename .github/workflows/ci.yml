@@ -1,0 +1,41 @@
+name: CI — validate CS-Cart code
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: PHP, secrets and repository policy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+
+      - name: Validate tracked code
+        run: ./tools/validate.sh
+
+      - name: Build code-only release artifact
+        run: |
+          short_sha="${GITHUB_SHA:0:7}"
+          git archive --format=tar.gz \
+            --output="cscart-code-${short_sha}.tar.gz" \
+            HEAD app design js deploy
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cscart-code-${{ github.sha }}
+          path: cscart-code-*.tar.gz
+          retention-days: 14
